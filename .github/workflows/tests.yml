@@ -7,6 +7,32 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: netpulse_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017
+      MONGODB_DB_NAME: netpulse_ci
+      MYSQL_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/netpulse_db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,4 +40,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
+      - run: python -m alembic upgrade head
       - run: python -m pytest -q
+      - run: python -m pytest -q tests/test_database_integration.py
+        env:
+          RUN_DATABASE_INTEGRATION: "1"
