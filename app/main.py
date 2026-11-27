@@ -1,0 +1,24 @@
+import asyncio
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
+
+from fastapi import FastAPI
+
+from app.db.collections import ensure_indexes
+from app.db.mongo import close_mongo_client
+from app.repositories.mongo_device_repository import MongoDeviceRepository
+from app.routes.devices import repository, router as devices_router
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+	try:
+		if isinstance(repository, MongoDeviceRepository):
+			await asyncio.to_thread(ensure_indexes, repository.database)
+		yield
+	finally:
+		close_mongo_client()
+
+
+app = FastAPI(title="Device API", lifespan=lifespan)
+app.include_router(devices_router)
