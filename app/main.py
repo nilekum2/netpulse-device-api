@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from app.db.collections import ensure_indexes
 from app.db.mongo import close_mongo_client
 from app.repositories.mongo_device_repository import MongoDeviceRepository
+from app.repositories.mysql_device_repository import MySQLDeviceRepository
 from app.routes.devices import repository, router as devices_router
 
 
@@ -17,6 +18,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 			await asyncio.to_thread(ensure_indexes, repository.database)
 		yield
 	finally:
+		if isinstance(repository, MySQLDeviceRepository):
+			repository.close()
 		close_mongo_client()
 
 
