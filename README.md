@@ -43,3 +43,9 @@ use SQLite and do not require a live MySQL server.
 ```bash
 python -m pytest -q
 ```
+
+## Verification
+
+At the latest check, all 21 tests passed and the initial Alembic migration
+applied against SQLite. Live MySQL behavior remains unverified because a MySQL
+server was not available.
