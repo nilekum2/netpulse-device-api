@@ -14,6 +14,10 @@ class DeviceRepository(Protocol):
         self, device_id: str, status: DeviceStatus
     ) -> DeviceResponse | None: ...
 
+    def update_device(
+        self, device_id: str, device: DeviceResponse
+    ) -> DeviceResponse | None: ...
+
     def save_alert(self, alert: AlertResponse) -> AlertResponse: ...
 
     def list_alerts(self) -> list[AlertResponse]: ...
@@ -46,6 +50,16 @@ class InMemoryDeviceRepository:
             return None
         device.status = status
         return device.model_copy(deep=True)
+
+    def update_device(
+        self, device_id: str, updated_device: DeviceResponse
+    ) -> DeviceResponse | None:
+        if device_id not in self._devices:
+            return None
+        stored_device = updated_device.model_copy(deep=True)
+        stored_device.device_id = device_id
+        self._devices[device_id] = stored_device
+        return stored_device.model_copy(deep=True)
 
     def save_alert(self, alert: AlertResponse) -> AlertResponse:
         stored_alert = alert.model_copy(deep=True)

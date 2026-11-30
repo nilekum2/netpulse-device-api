@@ -1,0 +1,35 @@
+:root {
+  --paper: #f3f6f1;
+  --ink: #172b26;
+  --muted: #718078;
+  --line: #dce4dc;
+  --signal: #c2ef78;
+  --signal-dark: #28735c;
+  --error: #b94d3b;
+  --body: "Avenir Next", "Segoe UI", sans-serif;
+  --display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  font-family: var(--body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button, input, select { font: inherit; }
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--signal-dark);
+  outline-offset: 3px;
+}

@@ -39,3 +39,25 @@ def test_repository_returns_copies_and_stores_alerts_per_instance() -> None:
     assert repository.list_alerts()[0].message == "Device offline"
     assert InMemoryDeviceRepository().list_devices() == []
     assert InMemoryDeviceRepository().list_alerts() == []
+
+
+def test_repository_updates_device_fields_without_changing_id() -> None:
+    repository = InMemoryDeviceRepository()
+    device = DeviceResponse(
+        device_id="RTR-101",
+        name="Gateway",
+        device_type="router",
+        ip_address="192.0.2.10",
+    )
+    repository.add_device(device)
+    updated = device.model_copy(
+        update={
+            "name": "Updated gateway",
+            "device_type": "switch",
+            "ip_address": "192.0.2.20",
+            "location": "Server room",
+        }
+    )
+
+    assert repository.update_device(device.device_id, updated) == updated
+    assert repository.update_device("missing", updated) is None

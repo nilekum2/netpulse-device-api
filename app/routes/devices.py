@@ -4,6 +4,7 @@ from app.models import (
     AlertResponse,
     DeviceCreate,
     DeviceResponse,
+    DeviceUpdate,
     HealthResponse,
     StatusUpdate,
 )
@@ -49,6 +50,32 @@ def list_devices() -> list[DeviceResponse]:
 def get_device(device_id: str) -> DeviceResponse:
     try:
         return device_service.get(device_id)
+    except DeviceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+
+
+@router.put(
+    "/devices/{device_id}",
+    response_model=DeviceResponse,
+    tags=["devices"],
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Device not found."}},
+)
+def update_device(device_id: str, device_data: DeviceUpdate) -> DeviceResponse:
+    try:
+        return device_service.update_device(device_id, device_data)
+    except DeviceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+
+
+@router.delete(
+    "/devices/{device_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["devices"],
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Device not found."}},
+)
+def delete_device(device_id: str) -> None:
+    try:
+        device_service.delete_device(device_id)
     except DeviceNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
 

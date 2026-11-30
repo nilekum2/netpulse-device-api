@@ -43,6 +43,12 @@ def test_mysql_repository_supports_device_and_alert_operations(
     assert updated.status == "offline"
     assert repository.update_status("missing", "offline") is None
 
+    replacement = updated.model_copy(
+        update={"name": "Updated router", "ip_address": "192.168.10.2", "location": "Rack 4"}
+    )
+    assert repository.update_device(device.device_id, replacement) == replacement
+    assert repository.update_device("missing", replacement) is None
+
     alert = AlertResponse(
         device_id=device.device_id,
         message="Device offline",

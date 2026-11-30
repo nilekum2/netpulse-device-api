@@ -59,6 +59,17 @@ class MongoDeviceRepository:
         )
         return deserialize_device(document) if document is not None else None
 
+    def update_device(
+        self, device_id: str, device: DeviceResponse
+    ) -> DeviceResponse | None:
+        update_fields = device.model_dump(exclude={"device_id"})
+        document = self._devices.find_one_and_update(
+            {"device_id": device_id},
+            {"$set": update_fields},
+            return_document=ReturnDocument.AFTER,
+        )
+        return deserialize_device(document) if document is not None else None
+
     def save_alert(self, alert: AlertResponse) -> AlertResponse:
         document = serialize_alert(alert)
         self._alerts.insert_one(document)

@@ -64,6 +64,28 @@ class MySQLDeviceRepository:
                 raise
             return self._to_device_response(record)
 
+    def update_device(
+        self, device_id: str, device: DeviceResponse
+    ) -> DeviceResponse | None:
+        with self._sessions() as session:
+            record = session.scalar(
+                select(DeviceRecord).where(DeviceRecord.device_id == device_id)
+            )
+            if record is None:
+                return None
+            record.name = device.name
+            record.device_type = device.device_type
+            record.ip_address = device.ip_address
+            record.status = device.status
+            record.location = device.location
+            try:
+                session.commit()
+                session.refresh(record)
+            except Exception:
+                session.rollback()
+                raise
+            return self._to_device_response(record)
+
     def save_alert(self, alert: AlertResponse) -> AlertResponse:
         timestamp = alert.timestamp
         if timestamp.tzinfo is None:

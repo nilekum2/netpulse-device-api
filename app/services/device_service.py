@@ -12,6 +12,7 @@ from app.models import (
     DeviceCreate,
     DeviceResponse,
     DeviceStatus,
+    DeviceUpdate,
     StatusUpdate,
 )
 from app.repositories.device_repository import DeviceRepository
@@ -50,6 +51,20 @@ class DeviceService:
             else StatusUpdate(status=status_update).status
         )
         updated_device = self._repository.update_status(device_id, new_status)
+        if updated_device is None:
+            raise DeviceNotFoundError(f"Device {device_id} not found")
+        if current_device.status == "online" and updated_device.status == "offline":
+            create_offline_alert(self._repository, device_id)
+        return updated_device
+
+    def update_device(
+        self, device_id: str, device_data: DeviceUpdate
+    ) -> DeviceResponse:
+        current_device = self.get(device_id)
+        updated_device = self._repository.update_device(
+            device_id,
+            DeviceResponse(device_id=device_id, **device_data.model_dump()),
+        )
         if updated_device is None:
             raise DeviceNotFoundError(f"Device {device_id} not found")
         if current_device.status == "online" and updated_device.status == "offline":
