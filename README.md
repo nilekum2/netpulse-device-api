@@ -27,12 +27,33 @@ To run the application with the configured MongoDB default, copy
 `.env.example` to `.env`, configure `MONGODB_URI`, and start the server without
 the `DEVICE_REPOSITORY=memory` override.
 
+### Frontend
+
+The React + Vite device console runs alongside the API. Start the API first,
+then use a second terminal from the repository root:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open `http://localhost:5173`. The frontend API URL is configured with
+`VITE_API_BASE_URL` in `frontend/.env`; its default is `http://localhost:8000`.
+The API allows credentialed browser requests from the Vite development origin.
+The console shows API health, lists and registers devices, changes device
+status, and displays recent alerts.
+
 ## API
 
 - `POST /devices` registers a device and returns `201`; duplicate IDs return
 	`409`.
 - `GET /devices` lists devices; `GET /devices/{device_id}` returns one device
 	or `404`.
+- `PUT /devices/{device_id}` updates a device; missing devices return `404`.
+- `DELETE /devices/{device_id}` removes a device and returns `204`; missing
+	devices return `404`.
 - `PATCH /devices/{device_id}/status` changes status or returns `404`.
 - `GET /alerts` lists transition alerts.
 - `GET /health` returns `{"status":"ok"}`.
@@ -142,6 +163,8 @@ the integration checks against MongoDB and MySQL service containers. See the
 - Repositories own storage behind a shared interface, so storage backends can
 	change without moving business rules out of the service.
 - The event function creates a UTC-timestamped alert through the repository.
+- The React client keeps typed API access in `frontend/src/api/` and follows
+	the Pydantic contracts in `app/models.py`.
 
 All layers run in one process and deploy as one modular monolith. Database
 storage requires migrations and appropriate transaction/concurrency handling

@@ -2,6 +2,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.main import app as production_app
 from app.repositories.device_repository import InMemoryDeviceRepository
 from app.routes import devices
 from app.services.device_service import DeviceService
@@ -43,3 +44,17 @@ def test_device_api_offline_alert_workflow(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
     assert client.post("/devices", json=device_payload).status_code == 409
     assert client.get("/devices/missing").status_code == 404
+
+
+def test_vite_origin_is_allowed_for_cors_preflight() -> None:
+    response = TestClient(production_app).options(
+        "/health",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert response.headers["access-control-allow-credentials"] == "true"
