@@ -51,7 +51,8 @@ status, and displays recent alerts.
 	`409`.
 - `GET /devices` lists devices; `GET /devices/{device_id}` returns one device
 	or `404`.
-- `PUT /devices/{device_id}` updates a device; missing devices return `404`.
+- `PUT /devices/{device_id}` replaces a device's name, type, IPv4 address,
+	status, and optional location; missing devices return `404`.
 - `DELETE /devices/{device_id}` removes a device and returns `204`; missing
 	devices return `404`.
 - `PATCH /devices/{device_id}/status` changes status or returns `404`.

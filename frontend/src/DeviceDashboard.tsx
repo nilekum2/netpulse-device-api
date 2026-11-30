@@ -7,6 +7,7 @@ import {
   CircleHelp,
   LoaderCircle,
   MapPin,
+  Pencil,
   Plus,
   RefreshCw,
   Router,
@@ -18,7 +19,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react'
-import { API_BASE_URL, createDevice, deleteDevice, getAlerts, getHealth, listDevices, updateDeviceStatus } from './api/client'
+import { API_BASE_URL, createDevice, deleteDevice, getAlerts, getHealth, listDevices, updateDevice, updateDeviceStatus } from './api/client'
 import type { AlertResponse, DeviceCreate, DeviceResponse, DeviceType } from './api/types'
 import './dashboard.css'
 
@@ -58,6 +59,7 @@ function DeviceDashboard() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [updatingDevice, setUpdatingDevice] = useState<string | null>(null)
   const [deletingDevice, setDeletingDevice] = useState<string | null>(null)
+  const [editingDevice, setEditingDevice] = useState<DeviceResponse | null>(null)
   const [form, setForm] = useState<DeviceCreate>(emptyDevice)
   const [search, setSearch] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -123,15 +125,22 @@ function DeviceDashboard() {
     setFormError('')
     setNotice('')
     try {
-      await createDevice({
-        ...form,
-        device_id: form.device_id.trim(),
+      const deviceData = {
         name: form.name.trim(),
+        device_type: form.device_type,
         ip_address: form.ip_address.trim(),
+        status: form.status,
         location: form.location?.trim() || undefined,
-      })
+      }
+      if (editingDevice) {
+        await updateDevice(editingDevice.device_id, deviceData)
+        setNotice(`Updated ${form.name.trim()}.`)
+        setEditingDevice(null)
+      } else {
+        await createDevice({ ...deviceData, device_id: form.device_id.trim() })
+        setNotice(`${form.name.trim()} added to the fleet.`)
+      }
       setForm(emptyDevice)
-      setNotice(`${form.name.trim()} added to the fleet.`)
       setIsLoading(true)
       await loadDashboard()
     } catch (error) {
@@ -164,6 +173,10 @@ function DeviceDashboard() {
     try {
       await deleteDevice(device.device_id)
       setNotice(`${device.name} removed from the fleet.`)
+      if (editingDevice?.device_id === device.device_id) {
+        setEditingDevice(null)
+        setForm(emptyDevice)
+      }
       setIsLoading(true)
       await loadDashboard()
     } catch (error) {
@@ -171,6 +184,19 @@ function DeviceDashboard() {
     } finally {
       setDeletingDevice(null)
     }
+  }
+
+  function handleEdit(device: DeviceResponse) {
+    setEditingDevice(device)
+    setForm({ ...device })
+    setFormError('')
+    document.getElementById('register-heading')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  function cancelEdit() {
+    setEditingDevice(null)
+    setForm(emptyDevice)
+    setFormError('')
   }
 
   return (
@@ -268,6 +294,9 @@ function DeviceDashboard() {
                       <td><span className={`status-pill status-${device.status}`}><span />{device.status}</span></td>
                       <td className="action-cell">
                         <div className="row-actions">
+                          <button className="row-action" type="button" onClick={() => handleEdit(device)} disabled={deletingDevice === device.device_id || health !== 'online'} aria-label={`Edit ${device.name}`} title="Edit device">
+                            <Pencil aria-hidden="true" />
+                          </button>
                           <button className="row-action" type="button" onClick={() => void handleStatusToggle(device)} disabled={updatingDevice === device.device_id || deletingDevice === device.device_id || health !== 'online'} aria-label={`Mark ${device.name} ${device.status === 'online' ? 'offline' : 'online'}`} title={`Mark ${device.status === 'online' ? 'offline' : 'online'}`}>
                             {updatingDevice === device.device_id ? <LoaderCircle className="is-spinning" aria-hidden="true" /> : device.status === 'online' ? <WifiOff aria-hidden="true" /> : <Wifi aria-hidden="true" />}
                           </button>
@@ -287,21 +316,23 @@ function DeviceDashboard() {
           <aside className="side-column">
             <section className="panel form-panel" aria-labelledby="register-heading">
               <div className="panel-heading form-heading">
-                <div><p className="eyebrow">Fleet management</p><h2 id="register-heading">Register device</h2></div>
-                <span className="add-icon"><Plus aria-hidden="true" /></span>
+                <div><p className="eyebrow">Fleet management</p><h2 id="register-heading">{editingDevice ? 'Edit device' : 'Register device'}</h2></div>
+                <span className="add-icon">{editingDevice ? <Pencil aria-hidden="true" /> : <Plus aria-hidden="true" />}</span>
               </div>
               <form className="device-form" onSubmit={handleSubmit}>
                 <label>Device name<input required maxLength={100} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="e.g. Core router" /></label>
                 <div className="form-row">
-                  <label>Device ID<input required maxLength={100} value={form.device_id} onChange={(event) => setForm({ ...form, device_id: event.target.value })} placeholder="RTR-101" /></label>
+                  {editingDevice ? <label>Device ID<input disabled value={form.device_id} /></label> : <label>Device ID<input required maxLength={100} value={form.device_id} onChange={(event) => setForm({ ...form, device_id: event.target.value })} placeholder="RTR-101" /></label>}
                   <label>Type<select value={form.device_type} onChange={(event) => setForm({ ...form, device_type: event.target.value as DeviceType })}><option value="router">Router</option><option value="switch">Switch</option><option value="server">Server</option></select></label>
                 </div>
                 <label>IP address<input required inputMode="decimal" value={form.ip_address} onChange={(event) => setForm({ ...form, ip_address: event.target.value })} placeholder="192.168.1.1" /></label>
                 <label>Location <span className="optional-label">Optional</span><input maxLength={200} value={form.location ?? ''} onChange={(event) => setForm({ ...form, location: event.target.value })} placeholder="Building or room" /></label>
+                <label>Status<select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as DeviceCreate['status'] })}><option value="online">Online</option><option value="offline">Offline</option></select></label>
                 {formError && <p className="form-error" role="alert"><AlertTriangle aria-hidden="true" />{formError}</p>}
+                {editingDevice && <button className="cancel-button" type="button" onClick={cancelEdit}>Cancel edit</button>}
                 <button className="submit-button" type="submit" disabled={isSubmitting || health !== 'online'}>
                   {isSubmitting ? <LoaderCircle className="is-spinning" aria-hidden="true" /> : <Plus aria-hidden="true" />}
-                  {isSubmitting ? 'Registering…' : 'Add device'}
+                  {isSubmitting ? 'Saving…' : editingDevice ? 'Save changes' : 'Add device'}
                 </button>
                 {health !== 'online' && <p className="form-hint">Connect to the API to register devices.</p>}
               </form>

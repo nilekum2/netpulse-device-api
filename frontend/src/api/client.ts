@@ -47,6 +47,10 @@ export function apiPatch<T>(path: string, body: unknown): Promise<T> {
   return apiRequest<T>(path, { method: 'PATCH', body: JSON.stringify(body) })
 }
 
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return apiRequest<T>(path, { method: 'PUT', body: JSON.stringify(body) })
+}
+
 export function apiDelete(path: string): Promise<void> {
   return apiRequest<void>(path, { method: 'DELETE' })
 }
@@ -69,6 +73,12 @@ export function createDevice(device: DeviceCreate): Promise<DeviceResponse> {
 
 export function updateDeviceStatus(deviceId: string, status: DeviceStatus): Promise<DeviceResponse> {
   return apiPatch<DeviceResponse>(`/devices/${encodeURIComponent(deviceId)}/status`, { status })
+}
+
+export type DeviceUpdate = Omit<DeviceCreate, 'device_id'>
+
+export function updateDevice(deviceId: string, device: DeviceUpdate): Promise<DeviceResponse> {
+  return apiPut<DeviceResponse>(`/devices/${encodeURIComponent(deviceId)}`, device)
 }
 
 export function deleteDevice(deviceId: string): Promise<void> {

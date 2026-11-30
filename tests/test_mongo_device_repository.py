@@ -88,6 +88,12 @@ def test_mongo_repository_methods_strip_internal_id_fields() -> None:
     assert updated_device.status == "offline"
     assert not hasattr(updated_device, "_id")
 
+    replacement = updated_device.model_copy(
+        update={"name": "Updated gateway", "location": "Server room"}
+    )
+    assert repository.update_device(device.device_id, replacement) == replacement
+    assert repository.update_device("missing", replacement) is None
+
     alert = AlertResponse(device_id=device.device_id, message="Device offline")
     assert repository.save_alert(alert) == alert
     assert repository.list_alerts() == [alert]

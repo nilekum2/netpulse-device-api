@@ -40,6 +40,16 @@ class DeviceCreate(BaseModel):
     _validate_ip_address = field_validator("ip_address")(_validate_ipv4)
 
 
+class DeviceUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    device_type: DeviceType
+    ip_address: str
+    status: DeviceStatus
+    location: str | None = Field(default=None, max_length=200)
+
+    _validate_ip_address = field_validator("ip_address")(_validate_ipv4)
+
+
 class DeviceResponse(BaseModel):
     device_id: str
     name: str

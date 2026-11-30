@@ -58,3 +58,42 @@ def test_vite_origin_is_allowed_for_cors_preflight() -> None:
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_device_api_updates_and_deletes_devices(client: TestClient) -> None:
+    created = client.post(
+        "/devices",
+        json={
+            "device_id": "RTR-CRUD",
+            "name": "Branch Router",
+            "device_type": "router",
+            "ip_address": "192.168.10.1",
+        },
+    )
+    assert created.status_code == 201
+
+    updated = client.put(
+        "/devices/RTR-CRUD",
+        json={
+            "name": "Updated Router",
+            "device_type": "switch",
+            "ip_address": "192.168.10.2",
+            "status": "online",
+            "location": "Server room",
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json() == {
+        "device_id": "RTR-CRUD",
+        "name": "Updated Router",
+        "device_type": "switch",
+        "ip_address": "192.168.10.2",
+        "status": "online",
+        "location": "Server room",
+    }
+
+    deleted = client.delete("/devices/RTR-CRUD")
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert client.get("/devices/RTR-CRUD").status_code == 404
+    assert client.delete("/devices/RTR-CRUD").status_code == 404
